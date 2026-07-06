@@ -2,7 +2,7 @@ use diesel::pg::PgConnection;
 use diesel::r2d2::ConnectionManager;
 use diesel::r2d2::{Pool, PooledConnection};
 
-use crate::utils::{AppConfig, DbError};
+use crate::database::{AppConfig, DbError};
 
 // Type alias for cleaner code
 pub type DbPool = Pool<ConnectionManager<PgConnection>>;

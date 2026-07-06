@@ -8,10 +8,9 @@ use diesel::prelude::*;
 use serde::Serialize;
 use uuid::Uuid;
 
-use crate::db::{get_connection, DbConnection};
 use crate::schema::users;
-use crate::utils::{AppResult, AppState, DbError};
-use crate::{auth::CurrentUser, utils::AppError};
+use crate::database::{get_connection, AppResult, AppState, DbConnection, DbError};
+use crate::{auth::CurrentUser, database::AppError};
 
 #[derive(Serialize, Queryable, Selectable)]
 #[diesel(table_name = crate::schema::users)]

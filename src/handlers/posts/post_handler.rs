@@ -16,15 +16,15 @@ use tracing::{error, info, warn};
 use uuid::Uuid;
 
 use super::UserSummary;
+use crate::auth::CurrentUser;
 use crate::schema::{likes, posts};
-use crate::{auth::CurrentUser, utils::delete_asset_from_sanity};
+use crate::utils::delete_asset_from_sanity;
 use crate::{
-    db::{get_connection, DbConnection},
+    database::{get_connection, AppError, AppJson, AppResult, AppState, DbConnection, DbError},
     models::{
         likes::Like,
         posts::{NewPost, Post},
     },
-    utils::{AppError, AppJson, AppResult, AppState, DbError},
 };
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]

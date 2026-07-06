@@ -5,7 +5,7 @@ use axum::{
 
 use crate::{
     handlers::admin::{admin_users, delete_user_admin},
-    utils::AppState,
+    database::AppState,
 };
 
 pub fn admin_routes() -> Router<AppState> {

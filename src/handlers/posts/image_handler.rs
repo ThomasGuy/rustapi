@@ -7,7 +7,7 @@ use serde::Serialize;
 
 use crate::{
     auth::CurrentUser,
-    utils::{AppError, AppResult, AppState},
+    database::{AppError, AppResult, AppState},
 };
 
 #[derive(Serialize)]

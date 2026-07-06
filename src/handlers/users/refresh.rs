@@ -10,10 +10,11 @@ use tower_cookies::{
 use uuid::Uuid;
 
 use crate::auth::{encode_token, Claims, TokenType};
-use crate::db::{get_connection, DbConnection};
 use crate::models::users::User;
 use crate::schema::{refresh_tokens, users};
-use crate::utils::{AppError, AppResult, AppState, DbError, Environment};
+use crate::database::{
+    get_connection, AppError, AppResult, AppState, DbConnection, DbError, Environment,
+};
 
 use super::AuthResponse;
 

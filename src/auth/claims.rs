@@ -14,9 +14,9 @@ use jsonwebtoken::{decode, encode, Header, Validation};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-use crate::db::DbConnection;
 use crate::schema::users;
-use crate::utils::{AppError, AppState, DbError};
+use crate::database::db::DbConnection;
+use crate::database::{AppError, AppState, DbError};
 
 pub struct TokenKeys {
     pub encoding_key: jsonwebtoken::EncodingKey,

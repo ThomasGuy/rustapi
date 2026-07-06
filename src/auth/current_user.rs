@@ -1,9 +1,8 @@
 use std::sync::Arc;
 
 use super::{Claims, TokenKeys};
-use crate::db::{get_connection, DbConnection, DbPool};
+use crate::database::{get_connection, AppError, DbConnection, DbPool};
 use crate::schema::users;
-use crate::utils::AppError;
 use axum::{
     extract::{FromRef, FromRequestParts},
     http::request::Parts,

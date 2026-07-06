@@ -1,6 +1,6 @@
 use bcrypt;
 
-use crate::utils::AppError;
+use crate::database::AppError;
 
 pub fn hash_password(password: &str) -> Result<String, AppError> {
     bcrypt::hash(password, bcrypt::DEFAULT_COST)

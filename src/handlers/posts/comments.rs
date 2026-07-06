@@ -4,10 +4,9 @@ use serde::Deserialize;
 use uuid::Uuid;
 
 use crate::auth::CurrentUser;
-use crate::db::{get_connection, DbConnection};
 use crate::models::comments::{Comment, NewComment};
 use crate::schema::comments;
-use crate::utils::{AppJson, AppResult, AppState, DbError};
+use crate::database::{get_connection, AppJson, AppResult, AppState, DbConnection, DbError};
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]

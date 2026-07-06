@@ -1,7 +1,7 @@
 use reqwest::header::{HeaderMap, HeaderValue, AUTHORIZATION};
 use tracing::{error, info};
 
-use crate::utils::{AppError, AppResult, AppState};
+use crate::database::{AppError, AppResult, AppState};
 
 pub async fn delete_asset_from_sanity(state: &AppState, sanity_asset_id: &str) -> AppResult<()> {
     let sanity = &state.config.sanity_config;

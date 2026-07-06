@@ -4,8 +4,7 @@ use axum::extract::FromRef;
 use axum_macros::FromRequest;
 
 use crate::auth::TokenKeys;
-use crate::db::DbPool;
-use crate::utils::{AppConfig, AppError};
+use crate::database::{AppConfig, AppError, DbPool};
 
 // 1.  App result covers AppError
 pub type AppResult<T> = Result<T, AppError>;

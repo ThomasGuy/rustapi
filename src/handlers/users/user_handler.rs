@@ -4,10 +4,10 @@ use serde::Deserialize;
 use serde_json::{json, Value};
 
 use crate::auth::CurrentUser;
-use crate::db::{get_connection, DbConnection};
+use crate::database::{get_connection, AppJson, AppResult, AppState, DbConnection, DbError};
 use crate::models::users::{NewUser, User};
 use crate::schema::users;
-use crate::utils::{hash_password, AppJson, AppResult, AppState, DbError};
+use crate::utils::hash_password;
 
 #[derive(Debug, Deserialize)]
 pub struct UserSignIn {

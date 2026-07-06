@@ -8,7 +8,7 @@ use crate::{
         all_posts, create_comment, create_posts, delete_post, get_user_posts, toggle_like,
         upload_image,
     },
-    utils::AppState,
+    database::AppState,
 };
 
 pub fn post_routes() -> Router<AppState> {

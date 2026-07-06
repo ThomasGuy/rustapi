@@ -5,8 +5,7 @@ use tokio::time;
 use tracing::{error, info, info_span};
 use uuid::Uuid;
 
-use crate::db::{DbConnection, DbPool};
-use crate::utils::DbError;
+use crate::database::{DbConnection, DbError, DbPool};
 
 pub async fn clean_expired_tokens(pool: DbPool) {
     let mut interval = time::interval(Duration::from_secs(3600 * 24)); // Run every day

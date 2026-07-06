@@ -1,5 +1,5 @@
 pub(crate) mod auth;
-pub(crate) mod db;
+pub(crate) mod database;
 pub(crate) mod handlers;
 pub(crate) mod models;
 pub(crate) mod routes;
@@ -15,9 +15,9 @@ use tower_http::trace::TraceLayer;
 use uuid::Uuid;
 
 use auth::claims::TokenKeys;
-use db::{init_pool, DbPool};
+use database::{init_pool, AppState, DbPool};
 use routes::{create_routes, generate_cors_layer};
-use utils::{workers::clean_expired_tokens, AppState};
+use utils::workers::clean_expired_tokens;
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
@@ -41,7 +41,7 @@ async fn main() -> anyhow::Result<()> {
         )
     });
 
-    let config = utils::AppConfig::from_env();
+    let config = database::AppConfig::from_env();
     let pool: DbPool = init_pool(&config)?;
 
     let keys = TokenKeys {

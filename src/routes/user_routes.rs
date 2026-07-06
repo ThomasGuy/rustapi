@@ -7,7 +7,7 @@ use crate::{
     handlers::users::{
         all_users, login, logout, refresh_handler, register, update_profile, user_check,
     },
-    utils::AppState,
+    database::AppState,
 };
 
 pub fn user_routes() -> Router<AppState> {

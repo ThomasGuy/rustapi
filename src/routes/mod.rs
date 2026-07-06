@@ -10,7 +10,7 @@ use tower_http::limit::RequestBodyLimitLayer;
 
 use crate::{
     handlers::health::health_check,
-    utils::{AppState, Environment},
+    database::{AppState, Environment},
 };
 
 pub fn create_routes() -> Router<AppState> {

@@ -11,12 +11,11 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use crate::schema::{comments, likes, posts, users};
-use crate::utils::AppError;
+use crate::database::AppError;
 use crate::{auth::CurrentUser, handlers::posts::post_handler::SanityImage};
 use crate::{
-    db::{get_connection, DbConnection},
     models::{comments::Comment, likes::Like, posts::Post},
-    utils::{AppResult, AppState, DbError},
+    database::{get_connection, AppResult, AppState, DbConnection, DbError},
 };
 
 #[derive(Debug, Deserialize)]

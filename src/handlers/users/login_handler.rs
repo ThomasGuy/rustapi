@@ -12,10 +12,12 @@ use tower_cookies::{
 };
 
 use crate::auth::{encode_token, CurrentUser, TokenType};
-use crate::db::{get_connection, DbConnection};
+use crate::database::{
+    get_connection, AppError, AppJson, AppResult, AppState, DbConnection, DbError, Environment,
+};
 use crate::models::users::{UpdateUserPayload, User};
 use crate::schema::{refresh_tokens, users};
-use crate::utils::{verify_password, AppError, AppJson, AppResult, AppState, DbError, Environment};
+use crate::utils::verify_password;
 
 #[derive(Deserialize)]
 pub struct LoginRequest {
