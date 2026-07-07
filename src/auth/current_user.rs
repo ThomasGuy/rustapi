@@ -1,8 +1,5 @@
 use std::sync::Arc;
 
-use super::{Claims, TokenKeys};
-use crate::database::{get_connection, AppError, DbConnection, DbPool};
-use crate::schema::users;
 use axum::{
     extract::{FromRef, FromRequestParts},
     http::request::Parts,
@@ -10,7 +7,10 @@ use axum::{
 use diesel::prelude::*;
 use uuid::Uuid;
 
+use super::{Claims, TokenKeys};
+use crate::database::{get_connection, AppError, DbConnection, DbPool};
 use crate::models::users::User;
+use crate::schema::users;
 
 pub struct CurrentUser(pub User);
 
