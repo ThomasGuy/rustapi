@@ -6,7 +6,7 @@
 donwai.*
 
 /images
-.vscode/*
+.vscode/
 
 deploy.sh
 rustapi
