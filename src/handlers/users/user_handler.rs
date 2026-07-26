@@ -49,10 +49,10 @@ pub async fn all_users(
     CurrentUser(_user): CurrentUser,
 ) -> AppResult<Json<Vec<User>>> {
     let users_list = tokio::task::spawn_blocking(move || -> Result<Vec<User>, DbError> {
-        let mut conn: DbConnection = state.pool.get().map_err(DbError::PoolError)?;
+        let mut conn: DbConnection = state.pool.get().map_err(DbError::Pool)?;
         users::table
             .load::<User>(&mut conn)
-            .map_err(DbError::DatabaseError)
+            .map_err(DbError::Database)
     })
     .await
     .map_err(DbError::from)??;

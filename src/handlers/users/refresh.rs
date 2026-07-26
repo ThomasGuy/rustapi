@@ -10,11 +10,11 @@ use tower_cookies::{
 use uuid::Uuid;
 
 use crate::auth::{encode_token, Claims, TokenType};
-use crate::models::users::User;
-use crate::schema::{refresh_tokens, users};
 use crate::database::{
     get_connection, AppError, AppResult, AppState, DbConnection, DbError, Environment,
 };
+use crate::models::users::User;
+use crate::schema::{refresh_tokens, users};
 
 use super::AuthResponse;
 
@@ -81,7 +81,7 @@ pub async fn refresh_handler(
 
     // 8. Issue new tokens
     let new_access = encode_token(user.id, keys, 15, TokenType::Access, &state)?; // 15mins
-    let new_refresh_raw = encode_token(user.id, keys, 10080, TokenType::Refresh, &state)?; // 7 days
+    let new_refresh_raw = encode_token(user.id, keys, 10080 * 4, TokenType::Refresh, &state)?; // 4 weeks
 
     // 6. Hash and Store the NEW refresh token
     let hash_bytes = Sha256::digest(new_refresh_raw.as_bytes());

@@ -69,7 +69,7 @@ pub async fn login(
     // 3. Generate tokens (Access & Refresh)
     let keys = &state.public_keys;
     let access_token = encode_token(user.id, keys, 15, TokenType::Access, &state)?; // 15 mins
-    let refresh_token_raw = encode_token(user.id, keys, 10080, TokenType::Refresh, &state)?; // 7 days
+    let refresh_token_raw = encode_token(user.id, keys, 10080 * 4, TokenType::Refresh, &state)?; // 4 weeks
 
     let hash_bytes = Sha256::digest(refresh_token_raw.as_bytes());
     let refresh_hash = hex::encode(hash_bytes);
@@ -172,7 +172,7 @@ pub async fn update_profile(
         diesel::update(users::table.filter(users::id.eq(current_user.id)))
             .set(&payload)
             .execute(&mut conn) // Light database operation, returns row count instead of records
-            .map_err(DbError::DatabaseError)?;
+            .map_err(DbError::Database)?;
     };
 
     tracing::info!(user_id = %current_user.id, "Profile updated successfully");

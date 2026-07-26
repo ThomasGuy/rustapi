@@ -35,7 +35,8 @@ pub async fn delete_asset_from_sanity(state: &AppState, sanity_asset_id: &str) -
         .json(&mutation_payload)
         .send()
         .await
-        .map_err(|err| AppError::ReqwestError(err))?;
+        // .map_err(|err| AppError::ReqwestError(err))?;
+        .map_err(AppError::ReqwestError)?;
 
     if response.status().is_success() {
         info!(id = %sanity_asset_id, "Asset deleted successfully");

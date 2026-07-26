@@ -16,25 +16,25 @@ pub struct ApiError {
 #[derive(Debug, thiserror::Error)]
 pub enum DbError {
     #[error("Database query error: {0}")]
-    DatabaseError(#[from] diesel::result::Error),
+    Database(#[from] diesel::result::Error),
 
     #[error("Connection manager error: {0}")]
-    ConnectionError(#[from] diesel::r2d2::Error),
+    Connection(#[from] diesel::r2d2::Error),
 
     #[error("Pool timeout or initialization error: {0}")]
-    PoolError(#[from] diesel::r2d2::PoolError),
+    Pool(#[from] diesel::r2d2::PoolError),
 
     #[error("Internal task error: {0}")]
-    JoinError(#[from] tokio::task::JoinError),
+    Join(#[from] tokio::task::JoinError),
 
     #[error("file upload failed: {0}")]
-    UploadError(#[from] std::io::Error),
+    Upload(#[from] std::io::Error),
 }
 
 impl IntoResponse for DbError {
     fn into_response(self) -> Response {
         let (status, message) = match self {
-            DbError::DatabaseError(err) => match err {
+            DbError::Database(err) => match err {
                 diesel::result::Error::NotFound => {
                     (StatusCode::NOT_FOUND, "Resource not found.".into())
                 }
@@ -47,19 +47,19 @@ impl IntoResponse for DbError {
                     format!("Database error: {err}"),
                 ),
             },
-            DbError::ConnectionError(err) => (
+            DbError::Connection(err) => (
                 StatusCode::SERVICE_UNAVAILABLE,
                 format!("Connection manager error: {err}"),
             ),
-            DbError::PoolError(err) => (
+            DbError::Pool(err) => (
                 StatusCode::SERVICE_UNAVAILABLE,
                 format!("Connection pool error: {err}"),
             ),
-            DbError::JoinError(err) => (
+            DbError::Join(err) => (
                 StatusCode::INTERNAL_SERVER_ERROR,
                 format!("Internal task error: {err}"),
             ),
-            DbError::UploadError(err) => (
+            DbError::Upload(err) => (
                 StatusCode::BAD_REQUEST,
                 format!("I/O file upload error: {err}"),
             ),

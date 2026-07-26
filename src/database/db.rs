@@ -18,7 +18,7 @@ pub fn init_pool(config: &AppConfig) -> Result<DbPool, DbError> {
         .connection_timeout(std::time::Duration::from_secs(5))
         .idle_timeout(Some(std::time::Duration::from_secs(300)))
         .build(manager)
-        .map_err(DbError::PoolError)
+        .map_err(DbError::Pool)
 }
 
 // Helper to get a connection from the pool
@@ -27,7 +27,7 @@ pub async fn get_connection(pool: &DbPool) -> Result<DbConnection, DbError> {
     let pool: DbPool = pool.clone();
 
     // Offload the blocking r2d2 pool grab to a dedicated background worker thread
-    tokio::task::spawn_blocking(move || pool.get().map_err(DbError::PoolError))
+    tokio::task::spawn_blocking(move || pool.get().map_err(DbError::Pool))
         .await
-        .map_err(DbError::JoinError)?
+        .map_err(DbError::Join)?
 }

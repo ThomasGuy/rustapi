@@ -21,7 +21,7 @@ pub async fn clean_expired_tokens(pool: DbPool) {
 
         // Offload the blocking Diesel code to a dedicated thread pool
         let result = tokio::task::spawn_blocking(move || {
-            let mut conn: DbConnection = pool_cloned.get().map_err(DbError::PoolError)?;
+            let mut conn: DbConnection = pool_cloned.get().map_err(DbError::Pool)?;
             use crate::schema::refresh_tokens::dsl::*;
             let count = diesel::delete(refresh_tokens.filter(expires_at.lt(diesel::dsl::now)))
                 .execute(&mut conn)
