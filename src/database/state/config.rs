@@ -37,13 +37,14 @@ pub struct AppConfig {
     pub(crate) secret_key: String,
     pub app_env: Environment,
     pub sanity_config: SanityConfig,
+    pub rt_days: i64, // Refresh token validity in days
 }
 
 impl AppConfig {
     pub fn from_env() -> Self {
         dotenvy::dotenv().ok();
 
-        let env_str = env::var("ENVIRONMANT").unwrap_or_else(|_| "local".to_string());
+        let env_str = env::var("ENVIRONMENT").unwrap_or_else(|_| "local".to_string());
         let environment: Environment = serde_json::from_value(serde_json::json!(env_str))
             .expect("ENVIRONMENT variable must be either 'local' or 'production'");
 
@@ -62,6 +63,10 @@ impl AppConfig {
                 dataset: env::var("SANITY_DATASET").unwrap_or("nil".to_string()),
                 write_token: env::var("SANITY_WRITE_TOKEN").unwrap_or("nil".to_string()),
             },
+            rt_days: env::var("REFRESH_TOKEN_DAYS")
+                .unwrap_or_else(|_| "28".to_string())
+                .parse()
+                .expect("REFRESH_TOKEN_DAYS must be a number"),
         }
     }
 }

@@ -32,6 +32,9 @@ pub async fn refresh_handler(
         SameSite::Strict
     };
 
+    // refresh token valid for
+    let rt_days = state.config.rt_days;
+
     // 1. Extract the raw token string directly from the secure browser cookie
     let refresh_token_raw = cookies
         .get("refresh_token")
@@ -81,7 +84,8 @@ pub async fn refresh_handler(
 
     // 8. Issue new tokens
     let new_access = encode_token(user.id, keys, 15, TokenType::Access, &state)?; // 15mins
-    let new_refresh_raw = encode_token(user.id, keys, 10080 * 4, TokenType::Refresh, &state)?; // 4 weeks
+    let new_refresh_raw =
+        encode_token(user.id, keys, rt_days * 24 * 60, TokenType::Refresh, &state)?;
 
     // 6. Hash and Store the NEW refresh token
     let hash_bytes = Sha256::digest(new_refresh_raw.as_bytes());
@@ -91,7 +95,7 @@ pub async fn refresh_handler(
         .values((
             refresh_tokens::user_id.eq(user.id),
             refresh_tokens::token_hash.eq(new_refresh_hash),
-            refresh_tokens::expires_at.eq(chrono::Utc::now() + chrono::Duration::days(7)),
+            refresh_tokens::expires_at.eq(chrono::Utc::now() + chrono::Duration::days(rt_days)),
         ))
         .execute(&mut conn)
         .map_err(DbError::from)?;
@@ -102,7 +106,7 @@ pub async fn refresh_handler(
     new_cookie.set_http_only(true);
     new_cookie.set_secure(secure_flag); // Ensure true for production VPS
     new_cookie.set_same_site(samesite_policy);
-    new_cookie.set_max_age(Some(Duration::days(7)));
+    new_cookie.set_max_age(Some(Duration::days(rt_days))); // matches refresh_token
 
     cookies.add(new_cookie); // Overwrites old browser cookie instantly
 

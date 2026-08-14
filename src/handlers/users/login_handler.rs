@@ -49,6 +49,9 @@ pub async fn login(
         SameSite::Strict
     };
 
+    // refresh token valid for
+    let rt_days = state.config.rt_days;
+
     // 1. Find user
     let user = users::table
         .filter(users::username.eq(&payload.username))
@@ -69,7 +72,8 @@ pub async fn login(
     // 3. Generate tokens (Access & Refresh)
     let keys = &state.public_keys;
     let access_token = encode_token(user.id, keys, 15, TokenType::Access, &state)?; // 15 mins
-    let refresh_token_raw = encode_token(user.id, keys, 10080 * 4, TokenType::Refresh, &state)?; // 4 weeks
+    let refresh_token_raw =
+        encode_token(user.id, keys, rt_days * 24 * 60, TokenType::Refresh, &state)?;
 
     let hash_bytes = Sha256::digest(refresh_token_raw.as_bytes());
     let refresh_hash = hex::encode(hash_bytes);
@@ -78,7 +82,7 @@ pub async fn login(
         .values((
             refresh_tokens::user_id.eq(user.id),
             refresh_tokens::token_hash.eq(refresh_hash),
-            refresh_tokens::expires_at.eq(chrono::Utc::now() + chrono::Duration::days(7)),
+            refresh_tokens::expires_at.eq(chrono::Utc::now() + chrono::Duration::days(rt_days)),
         ))
         .execute(&mut conn)
         .map_err(|e| AppError::Internal(format!("Failed to store session: {}", e)))?;
@@ -89,7 +93,7 @@ pub async fn login(
     cookie.set_http_only(true);
     cookie.set_secure(secure_flag); // Must be true on production VPS
     cookie.set_same_site(samesite_policy);
-    cookie.set_max_age(Some(Duration::days(7))); // 7 days matches refresh_token
+    cookie.set_max_age(Some(Duration::days(rt_days))); // matches refresh_token
 
     tracing::info!(user_id=%user.id, user_name=%user.username, "login success");
 
