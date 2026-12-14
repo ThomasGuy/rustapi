@@ -57,7 +57,7 @@ pub async fn refresh_handler(
     let deleted_count = diesel::delete(refresh_tokens::table)
         .filter(refresh_tokens::token_hash.eq(&token_hash))
         .execute(&mut conn)
-        .map_err(|_| AppError::Internal("Database error".into()))?;
+        .map_err(|_| AppError::Internal("Database error"))?;
 
     if deleted_count == 0 {
         // Detect potential Reuse: If token is valid JWT but not in DB,
@@ -74,7 +74,7 @@ pub async fn refresh_handler(
 
     // 6. Parse user_id from sub
     let user_id = Uuid::parse_str(&token_data.claims.sub)
-        .map_err(|_| AppError::Internal("Invalid user ID in token".into()))?;
+        .map_err(|_| AppError::Internal("Invalid user ID in token"))?;
 
     // 7. Check DB if user still exists/is active
     let user = users::table
@@ -113,6 +113,6 @@ pub async fn refresh_handler(
     Ok(Json(AuthResponse {
         access_token: new_access,
         token_type: "Bearer".to_string(),
-        user,
+        user: user.into(),
     }))
 }

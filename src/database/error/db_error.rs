@@ -31,8 +31,42 @@ pub enum DbError {
     Upload(#[from] std::io::Error),
 }
 
+impl DbError {
+    pub fn category(&self) -> &'static str {
+        use diesel::result::Error;
+        match self {
+            DbError::Database(err) => match err {
+                Error::NotFound => "not_found",
+                Error::DatabaseError(kind, _) => match kind {
+                    diesel::result::DatabaseErrorKind::UniqueViolation => "unique_violation",
+                    diesel::result::DatabaseErrorKind::ForeignKeyViolation => {
+                        "foreign_key_violation"
+                    }
+                    diesel::result::DatabaseErrorKind::NotNullViolation => "not_null_violation",
+                    diesel::result::DatabaseErrorKind::CheckViolation => "check_violation",
+                    diesel::result::DatabaseErrorKind::SerializationFailure => {
+                        "serialization_failure"
+                    }
+                    diesel::result::DatabaseErrorKind::ClosedConnection => "closed_connection",
+                    _ => "database_error",
+                },
+                Error::QueryBuilderError(_) => "query_builder",
+                Error::SerializationError(_) => "serialization",
+                Error::DeserializationError(_) => "deserialization",
+                _ => "query_error",
+            },
+            DbError::Connection(_) => "connection",
+            DbError::Pool(_) => "connection_pool",
+            DbError::Join(err) if err.is_panic() => "task_panic",
+            DbError::Join(_) => "task_cancelled",
+            DbError::Upload(_) => "upload_io",
+        }
+    }
+}
+
 impl IntoResponse for DbError {
     fn into_response(self) -> Response {
+        let category = self.category();
         let (status, message) = match self {
             DbError::Database(err) => match err {
                 diesel::result::Error::NotFound => {
@@ -44,28 +78,29 @@ impl IntoResponse for DbError {
                 ) => (StatusCode::CONFLICT, "Resource already exists".into()),
                 _ => (
                     StatusCode::INTERNAL_SERVER_ERROR,
-                    format!("Database error: {err}"),
+                    "Internal server error.".into(),
                 ),
             },
-            DbError::Connection(err) => (
+            DbError::Connection(_) => (
                 StatusCode::SERVICE_UNAVAILABLE,
-                format!("Connection manager error: {err}"),
+                "Service temporarily unavailable.".into(),
             ),
-            DbError::Pool(err) => (
+            DbError::Pool(_) => (
                 StatusCode::SERVICE_UNAVAILABLE,
-                format!("Connection pool error: {err}"),
+                "Service temporarily unavailable.".into(),
             ),
-            DbError::Join(err) => (
+            DbError::Join(_) => (
                 StatusCode::INTERNAL_SERVER_ERROR,
-                format!("Internal task error: {err}"),
+                "Internal server error.".into(),
             ),
-            DbError::Upload(err) => (
-                StatusCode::BAD_REQUEST,
-                format!("I/O file upload error: {err}"),
-            ),
+            DbError::Upload(_) => (StatusCode::BAD_REQUEST, "File upload failed.".into()),
         };
 
-        tracing::error!("Request error {status}: {message}");
+        if status.is_server_error() {
+            tracing::error!(target: "server::database", category, status = status.as_u16(), "Database operation failed");
+        } else {
+            tracing::info!(target: "server::database", category, status = status.as_u16(), "Database operation rejected");
+        }
 
         let body = Json(ApiError {
             error: message,

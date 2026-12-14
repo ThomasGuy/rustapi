@@ -9,8 +9,8 @@ use tower_http::cors::{AllowOrigin, CorsLayer};
 use tower_http::limit::RequestBodyLimitLayer;
 
 use crate::{
-    handlers::health::health_check,
     database::{AppState, Environment},
+    handlers::health::health_check,
 };
 
 pub fn create_routes() -> Router<AppState> {
@@ -32,7 +32,7 @@ pub fn generate_cors_layer(environment: Environment) -> CorsLayer {
         HeaderName::from_static("cookie"),
     ];
 
-    match environment {
+    let cors = match environment {
         Environment::Local => {
             // Define your permitted local dev origins
             let allowed_local_origins = [
@@ -94,5 +94,6 @@ pub fn generate_cors_layer(environment: Environment) -> CorsLayer {
                 .allow_headers(allowed_headers)
                 .allow_credentials(true)
         }
-    }
+    };
+    cors.expose_headers([HeaderName::from_static("x-request-id")])
 }

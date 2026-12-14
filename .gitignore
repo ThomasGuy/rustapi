@@ -1,5 +1,9 @@
+**/.env
+
+# Force Git to track the example blueprints anyway
+!**/.env.example
+
 /target
-.env
 
 /postman
 /.postman

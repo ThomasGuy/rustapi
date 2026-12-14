@@ -15,7 +15,8 @@ use crate::auth::{encode_token, CurrentUser, TokenType};
 use crate::database::{
     get_connection, AppError, AppJson, AppResult, AppState, DbConnection, DbError, Environment,
 };
-use crate::models::users::{UpdateUserPayload, User};
+use crate::dto::user::{UpdateCurrentUserProfile, UserDto};
+use crate::models::users::{UpdateUserProfile, User};
 use crate::schema::{refresh_tokens, users};
 use crate::utils::verify_password;
 
@@ -31,11 +32,11 @@ pub struct AuthResponse {
     pub access_token: String,
     #[serde(rename = "authTokenType")]
     pub token_type: String,
-    pub user: User,
+    pub user: UserDto,
 }
 
 // POST /user/login
-#[tracing::instrument(skip(state, cookies, payload), fields(user.username = %payload.username))]
+#[tracing::instrument(skip(state, cookies, payload))]
 pub async fn login(
     State(state): State<AppState>,
     cookies: Cookies,
@@ -67,7 +68,7 @@ pub async fn login(
     diesel::update(users::table.filter(users::id.eq(user.id)))
         .set(users::last_login_at.eq(now))
         .execute(&mut conn)
-        .expect("Error updating last login");
+        .map_err(DbError::from)?;
 
     // 3. Generate tokens (Access & Refresh)
     let keys = &state.public_keys;
@@ -85,7 +86,7 @@ pub async fn login(
             refresh_tokens::expires_at.eq(chrono::Utc::now() + chrono::Duration::days(rt_days)),
         ))
         .execute(&mut conn)
-        .map_err(|e| AppError::Internal(format!("Failed to store session: {}", e)))?;
+        .map_err(DbError::from)?;
 
     // 4. Build a standard string cookie using tower-cookies' plain API
     let mut cookie = Cookie::new("refresh_token", refresh_token_raw);
@@ -95,7 +96,7 @@ pub async fn login(
     cookie.set_same_site(samesite_policy);
     cookie.set_max_age(Some(Duration::days(rt_days))); // matches refresh_token
 
-    tracing::info!(user_id=%user.id, user_name=%user.username, "login success");
+    tracing::info!("login success");
 
     // 5. Inject into cookie manager state in-place (No tuples returned!)
     cookies.add(cookie);
@@ -103,7 +104,7 @@ pub async fn login(
     Ok(Json(AuthResponse {
         access_token,
         token_type: "Bearer".to_string(),
-        user,
+        user: user.into(),
     }))
 }
 
@@ -150,14 +151,13 @@ pub async fn logout(
 }
 
 // PATCH /user/update
-#[tracing::instrument(skip(state, current_user, payload), fields(user.id = %current_user.id))]
+#[tracing::instrument(skip(state, current_user, payload))]
 pub async fn update_profile(
     State(state): State<AppState>,
     CurrentUser(current_user): CurrentUser,
-    AppJson(mut payload): AppJson<UpdateUserPayload>,
-) -> AppResult<Json<UpdateUserPayload>> {
+    AppJson(payload): AppJson<UpdateCurrentUserProfile>,
+) -> AppResult<Json<UpdateCurrentUserProfile>> {
     let current_time = chrono::Utc::now().naive_utc();
-    payload.updated_at = Some(current_time);
     let sanity = &state.config.sanity_config;
     let mut conn: DbConnection = get_connection(&state.pool).await?;
 
@@ -169,24 +169,24 @@ pub async fn update_profile(
 
     let old_asset_id = old_asset_ids.first().cloned().flatten();
 
+    let changeset = UpdateUserProfile {
+        display_name: payload.display_name.clone(),
+        bio: payload.bio.clone(),
+        avatar_url: payload.avatar_url.clone(),
+        updated_at: Some(current_time),
+    };
+
     // 2. Wrap the blocking Diesel update query inside a scoped code block
     {
         let mut conn: DbConnection = get_connection(&state.pool).await?;
 
         diesel::update(users::table.filter(users::id.eq(current_user.id)))
-            .set(&payload)
+            .set(&changeset)
             .execute(&mut conn) // Light database operation, returns row count instead of records
             .map_err(DbError::Database)?;
     };
 
-    tracing::info!(user_id = %current_user.id, "Profile updated successfully");
-
-    // 🚀 DIAGNOSTIC IMPROVEMENT: Trace out what values are actually sitting here
-    tracing::info!(
-        "Purge Check -> Old ID in DB: {:?}, New Payload ID: {:?}",
-        old_asset_id,
-        payload.avatar_url
-    );
+    tracing::info!("Profile updated successfully");
 
     // 🚀 Hook up Sanity background task if the asset changed and an old one exists
     if let Some(old_id) = old_asset_id {
@@ -216,23 +216,17 @@ pub async fn update_profile(
                 {
                     Ok(res) => {
                         let status = res.status();
-                        // Read body text to see what Sanity is complaining about if it breaks
-                        let body_text = res.text().await.unwrap_or_default();
-
                         if status.is_success() {
                             tracing::info!("Successfully purged orphaned avatar from Sanity");
                         } else {
-                            tracing::warn!(
-                                "Sanity rejected asset delete with status: {} - Details: {}",
-                                status,
-                                body_text
-                            );
+                            tracing::warn!(%status, "Sanity rejected asset delete");
                         }
                     }
                     Err(e) => {
                         tracing::error!(
-                            "Failed sending deletion mutation request to Sanity: {:?}",
-                            e
+                            timeout = e.is_timeout(),
+                            connection = e.is_connect(),
+                            "Failed sending deletion mutation request to Sanity"
                         );
                     }
                 }

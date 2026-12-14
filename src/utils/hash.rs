@@ -4,7 +4,7 @@ use crate::database::AppError;
 
 pub fn hash_password(password: &str) -> Result<String, AppError> {
     bcrypt::hash(password, bcrypt::DEFAULT_COST)
-        .map_err(|_| AppError::Internal("Failed to hash password".into()))
+        .map_err(|_| AppError::Internal("Failed to hash password"))
 }
 
 pub fn verify_password(password: &str, hash: &str) -> Result<bool, AppError> {

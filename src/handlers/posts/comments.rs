@@ -4,9 +4,9 @@ use serde::Deserialize;
 use uuid::Uuid;
 
 use crate::auth::CurrentUser;
+use crate::database::{get_connection, AppJson, AppResult, AppState, DbConnection, DbError};
 use crate::models::comments::{Comment, NewComment};
 use crate::schema::comments;
-use crate::database::{get_connection, AppJson, AppResult, AppState, DbConnection, DbError};
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -34,6 +34,6 @@ pub async fn create_comment(
         .get_result::<Comment>(&mut conn)
         .map_err(DbError::from)?;
 
-    tracing::info!(user_id=%user.id, comment_id=%saved_comment.id, "new comment");
+    tracing::info!("new comment");
     Ok(Json(saved_comment))
 }

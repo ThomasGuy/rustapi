@@ -1,40 +1,56 @@
 [package]
 edition = "2021"
 name = "rustapi"
-version = "0.2.0"
+version = "0.3.0"
 
 [dependencies]
 # database ORM
-diesel = {version = "2", features = ["postgres", "r2d2", "chrono", "uuid", "serde_json"]}
+diesel = { version = "2", features = [
+  "postgres",
+  "r2d2",
+  "chrono",
+  "uuid",
+  "serde_json",
+] }
 
 # Environment variable management
 dotenvy = "0.15"
 
-# Serialization
-serde = {version = "1.0", features = ["derive"]}
+# Serialization & Common types
+serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
-
-# Common types that work well with Diesel
-chrono = {version = "0.4", features = ["serde"]}
-uuid = {version = "1", features = ["v4", "serde"]}
+chrono = { version = "0.4", features = ["serde"] }
+uuid = { version = "1", features = ["v4", "serde"] }
 
 # Axum
-axum = {version = "0.8", features = ["macros", "multipart"]}
-axum-extra = {version = "0.12", features = ["typed-header", "query", "multipart"]}
+axum = { version = "0.8", features = ["macros", "multipart"] }
+axum-extra = { version = "0.12", features = [
+  "typed-header",
+  "query",
+  "multipart",
+] }
 axum-macros = "0.5"
-reqwest = {version = "0.13", features = ["json", "stream"]}
-tokio = {version = "1.52", features = ["full"]}
+reqwest = { version = "0.13", features = ["json", "stream"] }
+tokio = { version = "1.52", features = ["full"] }
 
 # Tower Ecosystem
-tower = {version = "0.5", features = ["full"]}
+tower = { version = "0.5", features = ["full"] }
 tower-cookies = "0.11"
-tower-http = {version = "0.7", features = ["cors", "trace", "fs", "limit", "timeout"]}
+tower-http = { version = "0.7", features = [
+  "cors",
+  "trace",
+  "fs",
+  "limit",
+  "timeout",
+] }
 tower-service = "0.3"
 
 # Authentication
 bcrypt = "0.19"
 hex = "0.4.3"
-jsonwebtoken = {version = "11", default-features = false, features = ["rust_crypto"]}
+jsonwebtoken = { version = "11", default-features = false, features = [
+  "rust_crypto",
+] }
 sha2 = "0.11"
 
 # Error Handling
@@ -43,11 +59,7 @@ thiserror = "2.0"
 
 # Logging & Tracing
 tracing = "0.1"
-tracing-subscriber = {version = "0.3", features = ["env-filter", "json"]}
-
-# Metircs
-# metrics = "0.24"
-# metrics-exporter-prometheus = "0.18"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
 
 # Testing
 http-body-util = "0.1"

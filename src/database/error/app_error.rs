@@ -14,13 +14,13 @@ pub enum AppError {
     Db(#[from] DbError), // Wraps your existing enum
 
     #[error("Validation failed: {0}")]
-    Validation(String), // For things like "image_url_type must be relative/absolute"
+    Validation(&'static str),
 
     #[error("Unauthorized: {0}")]
     Auth(String), // For login/Auth
 
-    #[error("Unauthorized: {0}")]
-    Sanity(String), // For login/Auth
+    #[error("Sanity operation failed")]
+    Sanity,
 
     #[error("Forbidden")]
     Forbidden(String), // User is logged in but doesn't own this resource
@@ -38,17 +38,13 @@ pub enum AppError {
     MissingCookie,
 
     #[error("Internal error: {0}")]
-    Internal(String),
+    Internal(&'static str),
 }
 
 impl IntoResponse for AppError {
     fn into_response(self) -> Response {
         match self {
-            AppError::Db(db_err) => {
-                // Log database failures as errors on your VPS logs
-                error!(target: "server::database", "Database exception encountered: {:?}", db_err);
-                db_err.into_response()
-            }
+            AppError::Db(db_err) => db_err.into_response(),
 
             other_errors => {
                 let (status, message) = match &other_errors {
@@ -62,20 +58,19 @@ impl IntoResponse for AppError {
                             // High priority warning for potential payload tampering or bad clients
                             warn!(
                                 target: "server::security",
-                                "Security warning: Tampered or invalid JWT signature detected: {:?}",
-                                inner_err
+                                "Security warning: Tampered or invalid JWT signature detected"
                             );
                             (StatusCode::UNAUTHORIZED, "Malformed Token".into())
                         }
                         _ => {
-                            error!("Unexpected JWT framework parsing error: {:?}", inner_err);
+                            error!("Unexpected JWT framework parsing error");
                             (StatusCode::BAD_REQUEST, "Invalid auth payload.".into())
                         }
                     },
 
-                    AppError::Auth(msg) => {
-                        info!("Authentication failed: {:?}", msg);
-                        (StatusCode::UNAUTHORIZED, format!("Token invalid. {msg}"))
+                    AppError::Auth(_) => {
+                        info!("Authentication failed");
+                        (StatusCode::UNAUTHORIZED, "Authentication failed.".into())
                     }
 
                     AppError::MissingCookie => {
@@ -84,38 +79,50 @@ impl IntoResponse for AppError {
                     }
 
                     AppError::Validation(msg) => {
-                        info!("Validation failed: {}", msg);
+                        info!("Validation failed");
                         (StatusCode::BAD_REQUEST, format!("Validation failed: {msg}"))
                     }
 
-                    AppError::Forbidden(err) => {
-                        info!("User does not have access to this resource: {}", err);
-                        (StatusCode::FORBIDDEN, format!("Forbidden resource: {err}"))
+                    AppError::Forbidden(_) => {
+                        info!("User does not have access to this resource");
+                        (StatusCode::FORBIDDEN, "Forbidden resource.".into())
                     }
 
-                    AppError::MultipartError(err) => {
-                        info!("Multipart error parsing payload: {:?}", err);
+                    AppError::MultipartError(_) => {
+                        info!("Multipart error parsing payload");
                         (
                             StatusCode::BAD_REQUEST,
-                            format!("Malformed response: {err}"),
+                            "Malformed multipart request.".into(),
                         )
                     }
 
                     AppError::ReqwestError(err) => {
-                        error!(target: "server::outbound", "Outbound request to Sanity CMS failed: {:?}", err);
+                        let category = if err.is_timeout() {
+                            "timeout"
+                        } else if err.is_connect() {
+                            "connection"
+                        } else if err.is_decode() {
+                            "decode"
+                        } else {
+                            "request"
+                        };
+                        error!(target: "server::outbound", category, "Outbound request to Sanity CMS failed");
                         (
                             StatusCode::BAD_GATEWAY,
                             "Failed to communicate with the media storage provider".into(),
                         )
                     }
 
-                    AppError::Sanity(msg) => {
-                        info!("Sanity failed: {:?}", msg);
-                        (StatusCode::UNAUTHORIZED, format!("Token invalid. {msg}"))
+                    AppError::Sanity => {
+                        error!("Sanity operation failed");
+                        (
+                            StatusCode::BAD_GATEWAY,
+                            "Media storage operation failed.".into(),
+                        )
                     }
 
-                    AppError::Internal(msg) => {
-                        error!("Internal server error: {:?}", msg);
+                    AppError::Internal(context) => {
+                        error!(context, "Internal server error");
                         (
                             StatusCode::INTERNAL_SERVER_ERROR,
                             "Internal server error".into(),
@@ -123,7 +130,7 @@ impl IntoResponse for AppError {
                     }
 
                     _ => {
-                        error!("Unhandled application runtime error: {:?}", other_errors);
+                        error!("Unhandled application runtime error");
                         (
                             StatusCode::INTERNAL_SERVER_ERROR,
                             "An unexpected error occured".into(),
@@ -142,9 +149,7 @@ impl IntoResponse for AppError {
 }
 
 impl From<JsonRejection> for AppError {
-    fn from(rejection: JsonRejection) -> Self {
-        // rejection.body_text() contains the Serde error message
-        // like "unknown variant `other`, expected `relative` or `absolute`"
-        Self::Validation(rejection.body_text())
+    fn from(_rejection: JsonRejection) -> Self {
+        Self::Validation("Invalid JSON request.")
     }
 }

@@ -35,9 +35,8 @@ pub async fn upload_image(
     }
 
     // Trigger validation error if the field wasn't sent down from React
-    let final_upload_body = file_bytes.ok_or_else(|| {
-        AppError::Validation("No field named 'file' found in request payload".into())
-    })?;
+    let final_upload_body = file_bytes
+        .ok_or_else(|| AppError::Validation("No field named 'file' found in request payload"))?;
 
     // 2. Fetch target variables from your global backend app state
     let sanity = &state.config.sanity_config;
@@ -59,22 +58,13 @@ pub async fn upload_image(
 
     if !sanity_response.status().is_success() {
         let error_status = sanity_response.status();
-        let error_text = sanity_response
-            .text()
-            .await
-            .unwrap_or_else(|_| "Could not read error body".to_string());
-
-        // Dumps the real error straight to your journalctl/terminal logs!
         tracing::error!(
             status = ?error_status,
-            body = %error_text,
+            file_size,
             "Sanity API Rejected Outbound Upload Request"
         );
 
-        return Err(AppError::Internal(format!(
-            "Sanity API rejected upload with status {}: {}",
-            error_status, error_text
-        )));
+        return Err(AppError::Sanity);
     }
     // 4. Ingest and unpack the returned Sanity Asset ID string reference
     let sanity_json: serde_json::Value = sanity_response
@@ -84,9 +74,7 @@ pub async fn upload_image(
 
     let asset_id = sanity_json["document"]["_id"]
         .as_str()
-        .ok_or_else(|| {
-            AppError::Internal("Malformed payload structure returned from Sanity".into())
-        })?
+        .ok_or_else(|| AppError::Internal("Malformed payload structure returned from Sanity"))?
         .to_string();
 
     tracing::info!(file_size=%file_size, "image upload to sanity success");

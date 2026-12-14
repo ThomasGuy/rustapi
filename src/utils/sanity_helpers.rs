@@ -39,14 +39,12 @@ pub async fn delete_asset_from_sanity(state: &AppState, sanity_asset_id: &str) -
         .map_err(AppError::ReqwestError)?;
 
     if response.status().is_success() {
-        info!(id = %sanity_asset_id, "Asset deleted successfully");
+        info!("Asset deleted successfully");
         Ok(())
     } else {
         // ◄ 🚀 THIS is the exact line that handles your bad tokens and missing files!
         let status = response.status();
-        let error_body = response.text().await.unwrap_or_default();
-
-        error!(status = %status, body = %error_body, "Sanity API rejected asset deletion");
-        Err(AppError::Sanity(error_body))
+        error!(status = %status, "Sanity API rejected asset deletion");
+        Err(AppError::Sanity)
     }
 }

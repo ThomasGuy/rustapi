@@ -126,7 +126,7 @@ pub async fn create_posts(
         .get_result::<Post>(&mut conn)
         .map_err(DbError::from)?; // Converts to DbError, then ? converts to AppError
 
-    tracing::info!(user_id=%post.user_id, user_name=%post.username, post_id=%post.id, "new post");
+    tracing::info!("new post");
 
     // 2. Map the database model into your clean web response struct
     let response_payload = CreatePostResponse {
@@ -164,7 +164,7 @@ pub async fn delete_post(
     let post = match post_lookup {
         Some(data) => data,
         None => {
-            error!(user_id = %user.id, post_id = %post_id, "Post not found or unauthorized");
+            error!("Post not found or unauthorized");
             return Err(AppError::Forbidden(
                 "Unauthorized -- not your post or post does not exist --".into(),
             ));
@@ -186,11 +186,10 @@ pub async fn delete_post(
 
     // 3. Conditional Asset Eviction Execution Path
     if duplicate_refs == 0 {
-        info!(id = %target_asset_id, "No duplicate rows found. Initialising remote CDN garbage collection...");
+        info!("No duplicate rows found. Initialising remote CDN garbage collection...");
         delete_asset_from_sanity(&state, &target_asset_id).await?;
     } else {
         warn!(
-            id = %target_asset_id,
             count = duplicate_refs,
             "Skipping Sanity CDN deletion. Asset is still shared by other post records."
         );
@@ -200,7 +199,7 @@ pub async fn delete_post(
         .execute(&mut conn)
         .map_err(DbError::from)?;
 
-    info!(user_id=%user.id, "Post deleted");
+    info!("Post deleted");
 
     Ok(StatusCode::NO_CONTENT)
 }

@@ -5,6 +5,7 @@ use serde_json::{json, Value};
 
 use crate::auth::CurrentUser;
 use crate::database::{get_connection, AppJson, AppResult, AppState, DbConnection, DbError};
+use crate::dto::user::UserDto;
 use crate::models::users::{NewUser, User};
 use crate::schema::users;
 use crate::utils::hash_password;
@@ -17,11 +18,11 @@ pub struct UserSignIn {
 }
 
 // POST /user/signup
-#[tracing::instrument(skip(state, payload), fields(user.email = %payload.email))]
+#[tracing::instrument(skip(state, payload))]
 pub async fn register(
     State(state): State<AppState>,
     AppJson(payload): AppJson<UserSignIn>,
-) -> AppResult<(StatusCode, Json<User>)> {
+) -> AppResult<(StatusCode, Json<UserDto>)> {
     let mut conn: DbConnection = get_connection(&state.pool).await?;
     let hashed = hash_password(&payload.password)?;
 
@@ -37,22 +38,22 @@ pub async fn register(
         .get_result::<User>(&mut conn)
         .map_err(DbError::from)?;
 
-    // 3. Tracing automatically includes user.email from the instrument macro
-    tracing::info!(user_id = %user.id, "Successfully created user");
+    tracing::info!("Successfully created user");
 
-    Ok((StatusCode::CREATED, Json(user)))
+    Ok((StatusCode::CREATED, Json(UserDto::from(user))))
 }
 
 // GET /user
 pub async fn all_users(
     State(state): State<AppState>,
     CurrentUser(_user): CurrentUser,
-) -> AppResult<Json<Vec<User>>> {
-    let users_list = tokio::task::spawn_blocking(move || -> Result<Vec<User>, DbError> {
+) -> AppResult<Json<Vec<UserDto>>> {
+    let users_list = tokio::task::spawn_blocking(move || -> Result<Vec<UserDto>, DbError> {
         let mut conn: DbConnection = state.pool.get().map_err(DbError::Pool)?;
         users::table
             .load::<User>(&mut conn)
             .map_err(DbError::Database)
+            .map(|users| users.into_iter().map(UserDto::from).collect())
     })
     .await
     .map_err(DbError::from)??;

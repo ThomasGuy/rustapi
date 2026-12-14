@@ -33,10 +33,13 @@ pub async fn clean_expired_tokens(pool: DbPool) {
         match result {
             Ok(Ok(count)) => info!("Cleaned {:?} tokens", count),
             Ok(Err(e)) => {
-                error!("DB error: {}. Retrying in 1 day.", e)
+                error!(category = e.category(), "DB error. Retrying in 1 day.")
             }
             Err(e) => {
-                error!("Thread panic: {}. Retrying in 1 day.", e)
+                error!(
+                    panic = e.is_panic(),
+                    "Cleanup task failed. Retrying in 1 day."
+                )
             }
         }
     } // Span drops here automatically

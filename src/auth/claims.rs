@@ -80,7 +80,7 @@ pub fn encode_token(
 
     let exp = SystemTime::now()
         .duration_since(UNIX_EPOCH)
-        .map_err(|_| AppError::Internal("Time went backwards".into()))?
+        .map_err(|_| AppError::Internal("Time went backwards"))?
         .as_secs() as i64
         + (minutes * 60);
 
@@ -100,5 +100,5 @@ pub fn encode_token(
 
     // Use &keys.encoding_key (ensure you have EncodingKey stored in your struct)
     encode(&Header::default(), &claims, &keys.encoding_key)
-        .map_err(|e| AppError::Internal(format!("JWT error: {}", e)))
+        .map_err(|_| AppError::Internal("Failed to create JWT"))
 }
